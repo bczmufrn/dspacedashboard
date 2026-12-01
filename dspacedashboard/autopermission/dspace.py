@@ -12,7 +12,7 @@ def update_dspace_user_old(netid, extra_params=[]):
     res = subprocess.check_output([dspace_cli, "user", "--modify", "-n", netid] + extra_params)
     return res
 
-def update_dspace_user(netid, group_uuid):
+def update_dspace_user(netid, group_uuid, name=None):
     base_url = settings.DSPACE_EXTERNAL_API_URL
 
     session = requests.Session()
@@ -39,7 +39,24 @@ def update_dspace_user(netid, group_uuid):
         headers={"Authorization": f"Bearer {token}"},
     )
     eperson.raise_for_status()
-    eperson_data = eperson.json()
+    eperson_data = eperson.json() if eperson.status_code == 200 and eperson.content else {}
+
+    if not eperson_data.get("id") and name:
+        name_parts = name.strip().split(None, 1)
+        metadata_query = name_parts[1] if len(name_parts) > 1 else name.strip()
+        metadata_search = session.get(
+            f"{base_url}/eperson/epersons/search/byMetadata",
+            params={"query": metadata_query},
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        metadata_search.raise_for_status()
+        if metadata_search.status_code == 200 and metadata_search.content:
+            metadata_results = metadata_search.json()
+            epersons = metadata_results.get("_embedded", {}).get("epersons", [])
+            matches = [person for person in epersons if person.get("netid") == netid]
+            if len(matches) == 1:
+                eperson_data = matches[0]
+
     if not eperson_data.get("id"):
         raise ValueError(f"EPerson não encontrada para {netid}@ufrn.edu.br")
     eperson_uuid = eperson_data["id"]
