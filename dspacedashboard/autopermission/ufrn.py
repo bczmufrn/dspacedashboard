@@ -29,7 +29,7 @@ def fetch_data(url, params):
 
 def get_user_details(username):
     API_VERSION = config('API_VERSION', default='v0.1')
-        
+
     sigaa_user = fetch_data(f'/usuario/{API_VERSION}/usuarios', {'login': username})
     sigaa_api_data = {
         'username': username,
@@ -39,11 +39,11 @@ def get_user_details(username):
 
     student_params = { 'cpf-cnpj': sigaa_user[0]['cpf-cnpj'], 'situacao-discente': [1,8,9,11,12], 'sigla-nivel': 'G' }
     student = fetch_data(f'discente/{API_VERSION}/discentes', student_params) if sigaa_user else None
-        
+
     if student:
         sigaa_api_data['cpf'] = student[0]['cpf-cnpj']
         sigaa_api_data['course_id'] = student[0]['id-curso']
         sigaa_api_data['course_name'] = student[0]['nome-curso']
-    else:   
+    else:
         return {"error" : f'Student returned {student} for user {username}'}
     return sigaa_api_data

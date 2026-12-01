@@ -51,7 +51,11 @@ class AutoPermissionUser(BaseModel):
 
         try:
             for _dspace_course in dspace_courses:
-                dspace.update_dspace_user(self.netid, _dspace_course.strip())
+                dspace.update_dspace_user(
+                    self.netid,
+                    _dspace_course.strip(),
+                    student_details.get('name'),
+                )
             self.created = True
         except Exception as e:
             print(e)
